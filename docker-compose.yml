@@ -63,9 +63,9 @@ services:
       db-solicitudes:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:postgresql://db-solicitudes:5432/solicitudes_db
-      DB_USERNAME: postgres
-      DB_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-solicitudes:5432/solicitudes_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
       AWS_SQS_ENABLED: "false"
     ports:
       - "8081:8081"
@@ -121,5 +121,6 @@ volumes:
   usuarios_data:
   rutas_data:
   flotas_data:
+
 
 
