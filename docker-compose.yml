@@ -5,8 +5,6 @@ services:
       POSTGRES_DB: solicitudes_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       - solicitudes_data:/var/lib/postgresql/data
     healthcheck:
@@ -21,8 +19,6 @@ services:
       POSTGRES_DB: usuarios_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
-    ports:
-      - "127.0.0.1:5433:5432"
     volumes:
       - usuarios_data:/var/lib/postgresql/data
     healthcheck:
@@ -37,8 +33,6 @@ services:
       POSTGRES_DB: rutas_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
-    ports:
-      - "127.0.0.1:5434:5432"
     volumes:
       - rutas_data:/var/lib/postgresql/data
     healthcheck:
@@ -53,8 +47,6 @@ services:
       POSTGRES_DB: flotas_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
-    ports:
-      - "127.0.0.1:5435:5432"
     volumes:
       - flotas_data:/var/lib/postgresql/data
     healthcheck:
@@ -129,4 +121,5 @@ volumes:
   usuarios_data:
   rutas_data:
   flotas_data:
+
 
