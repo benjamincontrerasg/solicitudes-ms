@@ -1,0 +1,132 @@
+services:
+  db-solicitudes:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: solicitudes_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - solicitudes_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d solicitudes_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-usuarios:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: usuarios_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - usuarios_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d usuarios_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-rutas:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rutas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - rutas_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rutas_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-flotas:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: flotas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - flotas_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d flotas_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  solicitudes-ms:
+    build:
+      context: ./solicitudes-ms
+    image: rutalimpia/solicitudes-ms:local
+    depends_on:
+      db-solicitudes:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db-solicitudes:5432/solicitudes_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+      AWS_SQS_ENABLED: "false"
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  usuarios-ms:
+    build:
+      context: ../usuarios-ms
+    image: rutalimpia/usuarios-ms:local
+    depends_on:
+      db-usuarios:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db-usuarios:5432/usuarios_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  rutas-ms:
+    build:
+      context: ../rutas-ms
+    image: rutalimpia/rutas-ms:local
+    depends_on:
+      db-rutas:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-rutas:5432/rutas_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "8082:8082"
+    restart: unless-stopped
+
+  flotas-ms:
+    build:
+      context: ../flotas-ms
+    image: rutalimpia/flotas-ms:local
+    depends_on:
+      db-flotas:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db-flotas:5432/flotas_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - "8083:8083"
+    restart: unless-stopped
+
+volumes:
+  solicitudes_data:
+  usuarios_data:
+  rutas_data:
+  flotas_data:
+
