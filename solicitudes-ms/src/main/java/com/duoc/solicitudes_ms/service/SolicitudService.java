@@ -2,6 +2,8 @@ package com.duoc.solicitudes_ms.service;
 
 import com.duoc.solicitudes_ms.model.Solicitud;
 import com.duoc.solicitudes_ms.repository.SolicitudRepository;
+import com.duoc.solicitudes_ms.integration.SolicitudSqsPublisher;
+import org.springframework.beans.factory.ObjectProvider;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -12,9 +14,13 @@ import org.springframework.stereotype.Service;
 public class SolicitudService {
 
     private final SolicitudRepository repository;
+    private final ObjectProvider<SolicitudSqsPublisher> publisherProvider;
 
-    public SolicitudService(SolicitudRepository repository) {
+    public SolicitudService(
+            SolicitudRepository repository,
+            ObjectProvider<SolicitudSqsPublisher> publisherProvider) {
         this.repository = repository;
+        this.publisherProvider = publisherProvider;
     }
 
     public Solicitud guardar(Solicitud solicitud) {
@@ -22,7 +28,12 @@ public class SolicitudService {
         solicitud.setFolio("RL-" + uuid.substring(0, 8).toUpperCase());
         solicitud.setEstado("PENDIENTE");
         solicitud.setFechaCreacion(LocalDate.now());
-        return repository.save(solicitud);
+        Solicitud guardada = repository.save(solicitud);
+        SolicitudSqsPublisher publisher = publisherProvider.getIfAvailable();
+        if (publisher != null) {
+            publisher.publicar(guardada);
+        }
+        return guardada;
     }
 
     public List<Solicitud> obtenerTodos() {
