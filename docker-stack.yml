@@ -1,0 +1,155 @@
+# Stack para Docker Swarm. Las imágenes deben existir en cada nodo o en un registry.
+# Para AWS, define IMAGE_PREFIX e IMAGE_TAG con imágenes publicadas en un registry.
+services:
+  db-solicitudes:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: solicitudes_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    volumes:
+      - solicitudes_data:/var/lib/postgresql/data
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  db-usuarios:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: usuarios_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    volumes:
+      - usuarios_data:/var/lib/postgresql/data
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  db-rutas:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rutas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    volumes:
+      - rutas_data:/var/lib/postgresql/data
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  db-flotas:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: flotas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    volumes:
+      - flotas_data:/var/lib/postgresql/data
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  solicitudes-ms:
+    image: ${IMAGE_PREFIX:-rutalimpia}/solicitudes-ms:${IMAGE_TAG:-local}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-solicitudes:5432/solicitudes_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+      AWS_SQS_ENABLED: ${AWS_SQS_ENABLED:-false}
+      AWS_SQS_QUEUE_URL: ${AWS_SQS_QUEUE_URL:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    ports:
+      - target: 8081
+        published: 8081
+        protocol: tcp
+        mode: ingress
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  usuarios-ms:
+    image: ${IMAGE_PREFIX:-rutalimpia}/usuarios-ms:${IMAGE_TAG:-local}
+    environment:
+      DB_URL: jdbc:postgresql://db-usuarios:5432/usuarios_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  rutas-ms:
+    image: ${IMAGE_PREFIX:-rutalimpia}/rutas-ms:${IMAGE_TAG:-local}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-rutas:5432/rutas_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - target: 8082
+        published: 8082
+        protocol: tcp
+        mode: ingress
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+  flotas-ms:
+    image: ${IMAGE_PREFIX:-rutalimpia}/flotas-ms:${IMAGE_TAG:-local}
+    environment:
+      DB_URL: jdbc:postgresql://db-flotas:5432/flotas_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-local-only-change-me}
+    ports:
+      - target: 8083
+        published: 8083
+        protocol: tcp
+        mode: ingress
+    networks: [rutalimpia]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+
+networks:
+  rutalimpia:
+    driver: overlay
+
+volumes:
+  solicitudes_data:
+  usuarios_data:
+  rutas_data:
+  flotas_data:
